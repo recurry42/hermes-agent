@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hermes Agent · 아키텍처 탐색기</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c1119;color:#edf2fa;font:16px/1.65 system-ui,sans-serif;word-break:keep-all;--mint:#61e7c0;--line:#293444;--sub:#a7b5c8}main,header{width:min(1190px,92%);margin:auto}header,.row,nav,footer,.controls{display:flex;align-items:center;gap:12px}header{height:76px;border-bottom:1px solid var(--line)}strong{letter-spacing:-.4px}header strong{font-size:20px}a{color:var(--mint);text-decoration:none;overflow-wrap:anywhere}a:hover{text-decoration:underline}header a{margin-left:auto;color:var(--sub);font:13px monospace}header svg{width:32px}h1,h2,h3,p{margin:0}h1{font-size:clamp(30px,4vw,48px);letter-spacing:-2px;line-height:1.25;margin:38px 0 10px}p{color:var(--sub)}nav{margin:27px 0 16px;flex-wrap:wrap;gap:8px}button{font:inherit;cursor:pointer;color:inherit;border:1px solid #344052;border-radius:9px;background:#151e2b;padding:9px 16px;font-size:14px;font-weight:600}button:hover:not(:disabled){border-color:var(--mint)}button[aria-pressed=true],#play{background:var(--mint);color:#0b2924;border-color:transparent}button:disabled{opacity:.36;cursor:default}button:focus-visible,a:focus-visible{outline:3px solid #ffcf83;outline-offset:3px}
+.layout{display:grid;grid-template-columns:1.85fr 1fr;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#111a26}
+.map{background:radial-gradient(#263340 1px,transparent 1px) 0 0/18px 18px,#101822;display:flex;flex-direction:column;justify-content:center;padding:20px 3%}.row{justify-content:space-between}.label,small,code{font:12px/1.5 ui-monospace,monospace;color:var(--mint);letter-spacing:.6px}small{color:var(--sub)}.canvas{position:relative;width:100%;aspect-ratio:700/382;margin:auto}.canvas svg{position:absolute;width:100%;height:100%}.node{position:absolute;width:25.7%;height:22%;transform:translate(-50%,-50%);padding:0;background:#1a2534;border-color:#3b4a60;color:#dce5f3;display:grid;align-content:center;justify-items:center;gap:3px;font-size:clamp(13px,1.25vw,17px);border-radius:12px}.node small{font-size:11px;letter-spacing:0}.node.active{background:#143c39;border:2px solid var(--mint);box-shadow:0 0 30px #58e2bf20;color:var(--mint)}.node.done{border-color:#397f77}.node.active small{color:var(--mint)}.edge{fill:none;stroke:#45556a;stroke-width:2;marker-end:url(#arrow)}.edge.on{stroke:var(--mint);stroke-width:3;marker-end:url(#lit);stroke-dasharray:7 4;animation:flow 1s linear infinite}@keyframes flow{to{stroke-dashoffset:-22}}@media(prefers-reduced-motion:reduce){.edge.on{animation:none}}
+aside{padding:26px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:15px}aside h2{font-size:25px;letter-spacing:-1px;line-height:1.35}blockquote{margin:0;padding:13px 15px;border-radius:8px;background:#1c293a;font-size:14px;color:#e3ecfb}#desc{min-height:105px}#src,.card a{font:12px/1.7 monospace}#src{margin-bottom:6px}.controls{margin-top:auto;gap:7px}.controls button{flex:1;padding:9px 3px}.steps{display:flex;gap:4px}.steps button{flex:1;padding:9px 0;background:none;border:0}.steps i{display:block;height:5px;border-radius:8px;background:#354357}.steps .past i{background:#35857b}.steps .now i{background:var(--mint)}.steps button:hover i{background:white}section{margin:44px 0}section h2{margin-bottom:8px;letter-spacing:-1px}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:20px}.card{border:1px solid var(--line);background:#111a26;border-radius:13px;padding:20px}.card h3{margin:6px 0}.card p{font-size:15px;margin-bottom:12px}.card a{display:block}footer{border-top:1px solid var(--line);padding:20px 0 42px;color:var(--sub);font-size:13px;justify-content:space-between;flex-wrap:wrap}#sequence{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-top:15px;color:#70829b}#sequence button{font-size:13px;padding:6px 10px}#sequence .current{border-color:var(--mint);color:var(--mint)}.note{padding-left:15px;border-left:2px solid var(--mint);margin-top:21px;font-size:15px}
+@media(max-width:870px){.layout{grid-template-columns:1fr}.cards{grid-template-columns:1fr 1fr}aside{border:0;border-top:1px solid var(--line);gap:9px;padding:18px}#desc{min-height:0}.map{padding:14px 3%}.node{font-size:15px}h1{margin-top:25px}}
+@media(max-width:560px){header{height:60px}header strong{font-size:16px}header a{font-size:11px}header .label,.node small{display:none}nav{display:grid;grid-template-columns:repeat(3,1fr);margin:18px 0 12px}nav button{padding:8px 1px;font-size:13px}.node{font-size:12px;border-radius:7px}.cards{grid-template-columns:1fr}.canvas{margin:8px auto}.map small,.map .label{font-size:10px}aside h2{font-size:21px}body{font-size:15px}.row{gap:3px}}
+</style>
+<header><svg viewBox="0 0 36 32" fill="none" stroke="#61e7c0" stroke-width="4"><path d="M1 4h10l7 12L25 4h10M4 12h6l8 14 8-14h6M18 24v8"/></svg><strong>Hermes Agent</strong><span class="label">/ ARCHITECTURE</span><a href="https://github.com/recurry42/hermes-agent">GitHub ↗</a></header>
+<main>
+<h1>요청 하나가 답변이 되기까지</h1>
+<p>시작점을 고르고 요청을 한 단계씩 따라가세요. 지도에서 컴포넌트를 누르면 해당 단계로 이동합니다.</p>
+<nav aria-label="시작 시나리오"></nav>
+<div class="layout">
+<div class="map"><div class="row"><span class="label">SYSTEM MAP</span><small>경로선 · 데이터와 제어의 이동</small></div>
+<div class="canvas"><svg viewBox="0 0 700 382" aria-hidden="true"><defs><marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path fill="#45556a" d="M0 0L6 3L0 6Z"/></marker><marker id="lit" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path fill="#61e7c0" d="M0 0L6 3L0 6Z"/></marker></defs><g id="edges"></g></svg></div>
+<div class="row"><small>● 현재 단계</small><span class="label" id="transfer"></span></div></div>
+<aside><div class="row"><span class="label" id="count"></span><button id="mode"></button></div><blockquote id="example"></blockquote>
+<div aria-live="polite"><h2 id="title"></h2></div><p id="desc"></p><a id="src" target="_blank" rel="noopener"></a>
+<div class="steps"></div><div class="controls"><button id="prev">← 이전</button><button id="play">▶ 재생</button><button id="next">다음 →</button></div></aside>
+</div>
+<div id="sequence"></div><p class="note" id="note"></p>
+<section><h2>컴포넌트별 역할과 연결</h2><p>한 턴은 사용자 입력 한 건을 처리하는 단위입니다. 한 턴 안에서 모델과 도구는 여러 번 응답을 주고받을 수 있습니다.</p><div class="cards"></div></section>
+<footer><span>분석 기준 · recurry42/hermes-agent @ <a id="rev">ec6b5f3 ↗</a></span><span>예시 요청을 사용한 처리 흐름도 · 외부 모델 호출 없음</span></footer>
+</main>
+<script>
+const $=s=>document.querySelector(s),base='https://github.com/recurry42/hermes-agent/blob/ec6b5f32e67d36786fac1deb23fb8fa84fc3ff4e/'
+$('#rev').href=base.replace('/blob/','/tree/')
+const components=[
+['입력 채널','Client','터미널, 메신저, 편집기 등의 입력을 각 채널의 프로토콜에 맞게 전달합니다. 같은 질문도 진입점에 따라 인증 방식과 응답 형식이 다릅니다.','hermes_cli/gateway_agent.py','acp_adapter/entry.py'],
+['게이트웨이','Gateway','프로필의 공유 실행을 관리합니다. 어댑터가 수신한 메시지와 클라이언트의 요청을 세션에 연결하고 진행 이벤트를 전달합니다.','gateway/run.py','gateway/run_inbound.py'],
+['세션 관리','Session authority','같은 대화의 작업 순서를 관리합니다. 대기열은 요청 순서를 정하고 턴 임대는 여러 프로세스가 같은 대화 기록을 동시에 갱신하는 일을 막습니다.','gateway/session_authority.py','agent/turn_facade_lease.py'],
+['응답 전달','Delivery','텍스트, 도구 진행 상태, 최종 결과를 채널별로 전달합니다. 실시간 스트림은 턴이 끝나기 전에도 시작될 수 있습니다.','gateway/run_turn_runner.py','agent/stream_delivery.py'],
+['에이전트','AIAgent','run_conversation이 한 턴을 조율합니다. 모델 응답에서 도구 요청과 최종 답변을 구분하고, 중단 신호와 남은 반복 예산을 확인합니다.','run_agent.py','agent/conversation_loop.py'],
+['문맥 구성','Prompt builder','시스템 지침, 대화 이력, 새 입력과 사용 가능한 도구 명세를 모델 요청으로 조립합니다. 문맥 한도에 가까워지면 긴 기록을 압축할 수 있습니다.','agent/prompt_builder.py','agent/turn_request_assembly.py'],
+['저장소','Persistence','프로필별 저장소 핸들을 통해 대화와 실행 상태를 읽고 씁니다. 후속 요청은 저장된 이력을 다시 사용합니다. 저장은 턴 진행 중에도 일어납니다.','persistence_assembly.py','agent/session_persistence.py'],
+['도구 실행','Tool executor','도구 명세는 모델에 선택지를 알려 줍니다. 실행기는 내부 도구를 직접 처리하거나 등록된 핸들러를 찾아 실행하고 결과를 모델에 돌려줍니다.','agent/tool_executor.py','tools/registry.py'],
+['모델 호출','Model API','선택한 공급자와 API 형식에 맞춰 요청을 전송합니다. 모델이 반환하는 도구 이름과 인수는 실행 요청이며, 실제 작업은 도구 실행기가 맡습니다.','agent/turn_api_call.py','agent/turn_response_intake.py']
+]
+const cases=[
+['CLI','hermes -q "README의 설치 방법을 요약해 줘"','단일 질문을 제출합니다','CLI가 질문을 받고 공유 세션의 에이전트 인터페이스를 호출합니다.','hermes_cli/cli_single_query.py','CLI의 run_conversation은 prompt.submit을 보내고 게이트웨이 이벤트를 콜백으로 재생합니다.','hermes_cli/gateway_agent.py','터미널에 최종 답변을 출력합니다.','CLI는 게이트웨이의 실행 결과를 받아 표시합니다. CLI 프로세스가 직접 도구를 실행하거나 state.db에 쓰지 않습니다.'],
+['TUI','hermes --tui → “최근 변경을 정리해 줘”','터미널 화면을 연결합니다','Ink 기반 화면이 프로필의 게이트웨이에 연결할 주소와 일회용 티켓을 받습니다.','ui-tui/scripts/gateway_bootstrap.py','공유 게이트웨이가 필요하면 시작됩니다. 화면은 /api/ws를 통해 연결하고 세션에 입력을 제출합니다.','hermes_cli/gateway_runtime_attach.py','도구 진행 상황과 답변을 대화 화면에 그립니다.','화면 연결과 턴 실행은 별개입니다. 연결만으로 모델이 호출되지는 않습니다.'],
+['메신저','Telegram → “프로젝트에 남은 할 일을 찾아 줘”','메시지를 수신합니다','플랫폼 어댑터가 채팅과 발신자 정보, 메시지를 게이트웨이가 처리할 이벤트로 변환합니다.','gateway/platforms/base.py','발신 권한과 대화 상태를 검사합니다. 일반 메시지는 대화에 연결하고 제어 명령은 별도로 처리합니다.','gateway/run_inbound.py','어댑터가 원래 채팅에 답변을 보냅니다.','이미 실행 중이면 일반 메시지는 대기할 수 있습니다. /stop이나 /approve 같은 제어 명령은 진행 중인 작업에 바로 전달되어야 합니다.'],
+['HTTP API','POST /v1/chat/completions → “로그에서 오류를 찾아 줘”','HTTP 요청을 받습니다','API 서버가 호환 엔드포인트로 들어온 요청에서 메시지와 모델 옵션을 읽습니다.','gateway/platforms/api_server.py','API 대화 식별자를 내부 세션에 연결하고 턴을 접수합니다.','gateway/session_api_turn.py','클라이언트가 요청한 방식에 맞춰 응답 본문 또는 스트림을 반환합니다.','이 경로는 Hermes가 제공하는 HTTP 서버에서 시작합니다. 이후 Hermes가 모델 공급자에게 보내는 요청은 별개의 통신입니다.'],
+['에디터 ACP','hermes acp → “이 함수가 호출되는 곳을 찾아 줘”','에디터가 요청을 보냅니다','에디터와 어댑터가 표준 입출력으로 ACP 메시지를 교환합니다. 로그는 프로토콜을 방해하지 않도록 stderr로 보냅니다.','acp_adapter/entry.py','ACP 어댑터가 세션 요청을 공유 게이트웨이에 전달합니다. 실행과 MCP 도구 관리는 데몬이 담당합니다.','acp_adapter/gateway_server.py','답변과 진행 이벤트를 에디터의 세션 업데이트로 돌려줍니다.','에디터 연결을 닫아도 다른 화면이나 대기 중인 작업이 같은 세션을 사용할 수 있습니다. 세션 종료는 게이트웨이가 관리합니다.'],
+['예약 작업','매일 오전 9시 → “어제 변경 내역을 요약해 줘”','예약 시간이 됩니다','스케줄러가 실행 시각에 도달한 작업을 찾아 이번 실행 대상을 정합니다.','cron/scheduler_tick.py','게이트웨이의 예약 작업 처리 경로가 실행 조건을 확인하고 작업에 지정된 프롬프트와 모델 설정을 준비합니다.','cron/scheduler.py','예약 작업의 전달 설정에 따라 결과를 목적지로 보냅니다.','여기서는 모델을 사용하는 예약 작업을 설명합니다. no_agent=True인 작업은 스크립트만 실행하며 모델과 도구 반복 단계를 거치지 않습니다.']
+]
+const buttons=(parent,labels,action)=>{const box=$(parent);box.replaceChildren();return labels.map((v,i)=>{const b=document.createElement('button');b.textContent=v;b.onclick=()=>action(i);box.append(b);return b})}
+const tabs=buttons('nav',cases.map(c=>c[0]),i=>{scenario=i;reset()})
+const coords=components.map((_,i)=>[104+246*(i%3),55+136*Math.floor(i/3)])
+const nodes=components.map(([name,id,desc,...files],i)=>{
+ const b=document.createElement('button'),[x,y]=coords[i]
+ b.className='node';b.style.left=x/7+'%';b.style.top=y/3.82+'%'
+ b.innerHTML=name+'<small>'+id+'</small>'
+ b.onclick=()=>{if(i===7&&!useTool){useTool=true;reset()}const j=steps.findIndex(([n],k)=>n===i&&k>pos);jump(j<0?steps.findIndex(([n])=>n===i):j)}
+ $('.canvas').append(b)
+ $('.cards').insertAdjacentHTML('beforeend','<article class="card"><code>0'+(i+1)+' / '+id+'</code><h3>'+name+'</h3><p>'+desc+'</p>'+files.map(f=>'<a target="_blank" rel="noopener" href="'+base+f+'">'+f+' ↗</a>').join('')+'</article>')
+ return b
+})
+let scenario=0,useTool=true,pos=0,timer,steps,marks,seq
+function reset(){
+ const [name,example,first,detail,file,route,router,last,note]=cases[scenario],cron=scenario===5
+ steps=[
+ [0,first,detail,file],
+ [1,cron?'예약 작업을 접수합니다':'게이트웨이로 전달합니다',route,router],
+ [2,'실행 순서를 정합니다',cron?'저장된 작업의 식별자로 실행을 접수합니다. 실행 권한과 결과 전달은 각각 세션 관리 계층과 스케줄러가 맡습니다.':'요청이 속한 세션을 찾습니다. 같은 대화의 작업이 충돌하지 않도록 순서를 조정하고 실행할 턴을 정합니다.',cron?'gateway/session_cron.py':'gateway/session_authority.py'],
+ [4,'한 턴을 시작합니다','AIAgent가 run_conversation으로 입력을 받습니다. 저장된 세션을 공유할 때는 턴 임대를 확보해 다른 실행과의 충돌을 방지합니다.','agent/turn_facade_lease.py'],
+ [5,'모델에 보낼 문맥을 만듭니다','대화 이력과 새 입력에 시스템 지침을 더합니다. 현재 허용된 도구의 이름과 인수 형식도 요청에 포함할 수 있습니다.','agent/turn_request_assembly.py'],
+ [8,'모델의 응답을 받습니다',useTool?'이 예시에서는 모델이 답변에 필요한 정보를 얻기 위해 도구 이름과 인수를 반환합니다.':'이미 문맥에 필요한 정보가 있다고 가정합니다. 모델이 도구 요청 없이 답변 텍스트를 반환합니다.','agent/turn_api_call.py'],
+ ...(useTool?[
+ [4,'도구 요청을 확인합니다','에이전트가 도구 호출을 식별하고 인수를 검사합니다. 승인이 필요한 작업은 허가가 날 때까지 기다릴 수 있습니다.','agent/turn_tool_round.py'],
+ [7,'도구를 실행합니다','예를 들어 파일 읽기 핸들러가 요청한 문서를 읽습니다. 성공 결과 또는 오류를 호출 ID에 연결한 도구 메시지로 남깁니다.','agent/tool_executor.py'],
+ [4,'결과를 대화에 추가합니다','도구 결과가 앞선 호출과 짝을 이룹니다. 중단 신호와 남은 예산을 확인한 뒤 다음 반복으로 넘어갑니다.','agent/conversation_loop.py'],
+ [5,'후속 요청을 조립합니다','기존 문맥에 모델의 도구 호출과 도구의 결과를 이어 붙입니다. 이제 모델이 실제로 읽은 자료를 참고할 수 있습니다.','agent/turn_iteration_prep.py'],
+ [8,'자료를 바탕으로 답합니다','이번에는 모델이 답변을 반환한다고 가정합니다. 추가 도구 호출이 오면 남은 예산 안에서 같은 경로를 반복합니다.','agent/turn_response_intake.py']]:[]),
+ [4,'최종 응답을 확정합니다','에이전트가 종료 조건을 확인하고 최종 텍스트와 메시지 이력 등 호출자에게 돌려줄 결과를 정리합니다.','agent/turn_finalizer.py'],
+ [6,'대화 기록을 보존합니다','저장 대상인 세션의 메시지와 상태를 기록해 다음 요청에서 이어 쓸 수 있게 합니다. 이 단계는 턴 전체에 걸친 저장 작업을 묶어 보여 줍니다.','agent/session_persistence.py'],
+ [3,'결과를 돌려줍니다',last+' 이 지도는 최종 전달을 표시하며, 중간 이벤트는 실행 중에도 도착할 수 있습니다.',cron?'cron/scheduler_delivery.py':router]]
+ $('#example').textContent=example;$('#note').textContent=note
+ $('#mode').textContent=useTool?'도구 호출 포함 ⇄':'바로 답변 ⇄'
+ $('#mode').title='클릭하여 도구 사용 여부 전환'
+ tabs.forEach((b,i)=>b.setAttribute('aria-pressed',i===scenario))
+ marks=buttons('.steps',steps.map(()=>''),jump)
+ marks.forEach((b,i)=>{b.innerHTML='<i></i>';b.title=(i+1)+' · '+steps[i][1];b.setAttribute('aria-label',b.title)})
+ seq=buttons('#sequence',steps.map(([n],i)=>(i+1)+' '+components[n][0]),jump)
+ seq.slice(1).forEach(b=>b.before('→'))
+ jump(0)
+}
+function line(a,b,on){
+ const [x,y]=coords[a],[u,v]=coords[b],dx=u-x,dy=v-y
+ const t=1/Math.max(Math.abs(dx)/93,Math.abs(dy)/45)
+ return '<path class="edge '+(on?'on':'')+'" d="M'+(x+t*dx)+' '+(y+t*dy)+' L'+(u-t*dx)+' '+(v-t*dy)+'"/>'
+}
+function render(){
+ const [n,title,desc,file]=steps[pos],prev=pos?steps[pos-1][0]:null
+ $('#title').textContent=title;$('#desc').textContent=desc
+ $('#src').href=base+file;$('#src').textContent=file+' ↗'
+ $('#count').textContent='STEP '+String(pos+1).padStart(2,'0')+' / '+steps.length
+ $('#transfer').textContent=(pos?components[prev][0]+' → ':'시작 · ')+components[n][0]
+ nodes.forEach((b,i)=>b.className='node'+(i===n?' active':steps.slice(0,pos).some(s=>s[0]===i)?' done':''))
+ const edges=new Map()
+ steps.slice(1).forEach(([b],i)=>{let a=steps[i][0];edges.set([a,b].sort().join(),[a,b])})
+ if(pos)edges.delete([prev,n].sort().join())
+ $('#edges').innerHTML=[...edges.values()].map(([a,b])=>line(a,b,false)).join('')+(pos?line(prev,n,true):'')
+ marks.forEach((b,i)=>{b.className=i<pos?'past':i===pos?'now':'';seq[i].className=i===pos?'current':''})
+ $('#prev').disabled=!pos;$('#next').disabled=pos===steps.length-1
+ $('#play').textContent=timer?'Ⅱ 정지':pos===steps.length-1?'↻ 다시':'▶ 재생'
+}
+function jump(i){clearInterval(timer);timer=null;pos=i;render()}
+$('#prev').onclick=()=>jump(pos-1);$('#next').onclick=()=>jump(pos+1)
+$('#mode').onclick=()=>{useTool=!useTool;reset()}
+$('#play').onclick=()=>{if(timer)return jump(pos);if(pos===steps.length-1)pos=0;timer=setInterval(()=>{if(++pos===steps.length-1)jump(pos);else render()},4500);render()}
+reset()
+</script>
+</html>
